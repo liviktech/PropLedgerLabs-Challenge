@@ -432,7 +432,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Test Student\",\n  \"gender\": \"{{gender}}\",\n  \"dob\": \"2010-05-15\",\n  \"phone\": \"9876543210\",\n  \"email\": \"{{studentEmail}}\",\n  \"class\": \"{{className}}\",\n  \"section\": \"{{sectionName}}\",\n  \"roll\": \"1\",\n  \"admissionDate\": \"2024-06-01\",\n  \"fatherName\": \"Father Name\",\n  \"fatherPhone\": \"9876543211\",\n  \"motherName\": \"Mother Name\",\n  \"motherPhone\": \"9876543212\",\n  \"guardianName\": \"Guardian Name\",\n  \"guardianPhone\": \"9876543213\",\n  \"relationOfGuardian\": \"Father\",\n  \"currentAddress\": \"123 Current Street\",\n  \"permanentAddress\": \"456 Permanent Street\",\n  \"systemAccess\": true\n}"
+              "raw": "{\n  \"name\": \"Test Student\",\n  \"gender\": \"{{gender}}\",\n  \"dob\": \"2010-05-15\",\n  \"phone\": \"9876543210\",\n  \"email\": \"{{studentEmail}}\",\n  \"class\": \"{{className}}\",\n  \"section\": \"{{sectionName}}\",\n  \"roll\": 1,\n  \"admissionDate\": \"2024-06-01\",\n  \"fatherName\": \"Father Name\",\n  \"fatherPhone\": \"9876543211\",\n  \"motherName\": \"Mother Name\",\n  \"motherPhone\": \"9876543212\",\n  \"guardianName\": \"Guardian Name\",\n  \"guardianPhone\": \"9876543213\",\n  \"relationOfGuardian\": \"Father\",\n  \"currentAddress\": \"123 Current Street\",\n  \"permanentAddress\": \"456 Permanent Street\",\n  \"systemAccess\": true\n}"
             },
             "url": "{{baseUrl}}/students",
             "description": "Creates a student. Pre-request generates a unique `studentEmail`. Body uses `className` / `sectionName` / `gender` from collection variables (same fields as the UI form)."
@@ -466,7 +466,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Test Student Updated\",\n  \"gender\": \"{{gender}}\",\n  \"dob\": \"2010-05-15\",\n  \"phone\": \"9876543210\",\n  \"email\": \"{{studentEmail}}\",\n  \"class\": \"{{className}}\",\n  \"section\": \"{{sectionName}}\",\n  \"roll\": \"2\",\n  \"admissionDate\": \"2024-06-01\",\n  \"fatherName\": \"Father Name\",\n  \"fatherPhone\": \"9876543211\",\n  \"motherName\": \"Mother Name\",\n  \"motherPhone\": \"9876543212\",\n  \"guardianName\": \"Guardian Name\",\n  \"guardianPhone\": \"9876543213\",\n  \"relationOfGuardian\": \"Father\",\n  \"currentAddress\": \"123 Current Street Updated\",\n  \"permanentAddress\": \"456 Permanent Street Updated\",\n  \"systemAccess\": true\n}"
+              "raw": "{\n  \"name\": \"Test Student Updated\",\n  \"gender\": \"{{gender}}\",\n  \"dob\": \"2010-05-15\",\n  \"phone\": \"9876543210\",\n  \"email\": \"{{studentEmail}}\",\n  \"class\": \"{{className}}\",\n  \"section\": \"{{sectionName}}\",\n  \"roll\": 2,\n  \"admissionDate\": \"2024-06-01\",\n  \"fatherName\": \"Father Name\",\n  \"fatherPhone\": \"9876543211\",\n  \"motherName\": \"Mother Name\",\n  \"motherPhone\": \"9876543212\",\n  \"guardianName\": \"Guardian Name\",\n  \"guardianPhone\": \"9876543213\",\n  \"relationOfGuardian\": \"Father\",\n  \"currentAddress\": \"123 Current Street Updated\",\n  \"permanentAddress\": \"456 Permanent Street Updated\",\n  \"systemAccess\": true\n}"
             },
             "url": "{{baseUrl}}/students/{{studentId}}",
             "description": "Updates student `{{studentId}}`. Reuses dropdown values (`className`, `sectionName`, `gender`) and `studentEmail`."

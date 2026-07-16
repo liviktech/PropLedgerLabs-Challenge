@@ -96,7 +96,8 @@ export const AcademicInformation = () => {
         </FormControl>
         <Box>
           <TextField
-            {...register('roll')}
+            {...register('roll', { valueAsNumber: true })}
+            type='number'
             error={Boolean(errors.roll)}
             helperText={errors.roll?.message}
             label='Roll'

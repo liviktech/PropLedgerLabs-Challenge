@@ -4,7 +4,15 @@ export const StudentFilterSchema = z.object({
   class: z.string().optional(),
   section: z.string().optional(),
   name: z.string().optional(),
-  roll: z.string().optional()
+  roll: z.preprocess(
+    (val) => {
+      if (val === '' || val === null || val === undefined || Number.isNaN(val)) {
+        return undefined;
+      }
+      return Number(val);
+    },
+    z.number().int().positive().optional()
+  )
 });
 
 export const BasicInfoSchema = z.object({
@@ -18,7 +26,7 @@ export const BasicInfoSchema = z.object({
 export const AcademicInfoSchema = z.object({
   class: z.string().min(1, 'Class is required'),
   section: z.string(),
-  roll: z.string().min(1, 'Roll is required'),
+  roll: z.number({ invalid_type_error: 'Roll is required' }).int().min(1, 'Roll is required'),
   admissionDate: z.union([z.date(), z.string()])
 });
 

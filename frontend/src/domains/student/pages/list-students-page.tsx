@@ -14,11 +14,11 @@ import { FilterStudent } from '../components/forms';
 import { UserAccountBasic } from '@/components/user-account-basic';
 import { useGetStudentsQuery } from '../api/student-api';
 
-const initialState = {
+const initialState: StudentFilter = {
   class: '',
   section: '',
   name: '',
-  roll: ''
+  roll: undefined
 };
 
 export const ListStudents: React.FC = () => {

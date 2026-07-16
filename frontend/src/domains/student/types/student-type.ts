@@ -26,12 +26,12 @@ export type StudentFilterState = {
   class: string;
   section: string;
   name: string;
-  roll: string;
+  roll: number | '';
 };
 
 export type StudentFilterActions =
   | { type: 'SET_CLASSES'; payload: ClassPropsWithId[] | [] }
-  | { type: 'SET_UPDATE_VALUES'; payload: { name: string; value: string } };
+  | { type: 'SET_UPDATE_VALUES'; payload: { name: string; value: string | number } };
 
 export type StudentState = {
   isLoading: boolean;
