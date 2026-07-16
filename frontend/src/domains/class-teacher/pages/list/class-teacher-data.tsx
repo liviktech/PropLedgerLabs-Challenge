@@ -18,7 +18,7 @@ export const ClassTeacherData = () => {
         header: 'CLASS'
       },
       {
-        accessorKey: 'sections',
+        accessorKey: 'section',
         header: 'SECTIONS'
       },
       {

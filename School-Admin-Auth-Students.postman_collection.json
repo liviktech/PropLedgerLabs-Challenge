@@ -1,0 +1,512 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "School Admin - Auth & Students",
+    "description": "Login + student CRUD + dropdown APIs used on Add Student (classes, sections).\n\n**How to use**\n1. Import this collection into Postman.\n2. Set `baseUrl` if needed (default `http://localhost:5000/api/v1`).\n3. Run **Login** first — tokens are saved to collection variables automatically.\n4. Run **Get Classes** and **Get Sections** — `className` / `sectionName` are saved for create/update bodies.\n5. Run student APIs; `studentId` is saved from list/detail responses.\n\nAuth uses httpOnly cookies (`accessToken`, `refreshToken`) plus `X-CSRF-TOKEN`. Collection scripts attach these for you.\n\n**Suggested order:** Login → Get Classes → Get Sections → Create Student → Get All Students → Get Student Detail → Update Student → Update Student Status",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "username", "value": "admin@school-admin.com" },
+    { "key": "password", "value": "3OU4zn3q6Zh9" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "csrfToken", "value": "" },
+    { "key": "loggedInUserId", "value": "" },
+    { "key": "studentId", "value": "" },
+    { "key": "studentEmail", "value": "" },
+    { "key": "classId", "value": "" },
+    { "key": "className", "value": "" },
+    { "key": "sectionId", "value": "" },
+    { "key": "sectionName", "value": "" },
+    { "key": "gender", "value": "Male" },
+    { "key": "studentStatus", "value": "true" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Skip auth headers for public login / refresh endpoints",
+          "const url = pm.request.url.toString();",
+          "const isPublicAuth = /\\/auth\\/(login|refresh)(\\?|$)/.test(url);",
+          "if (isPublicAuth) { return; }",
+          "",
+          "const accessToken = pm.collectionVariables.get('accessToken');",
+          "const refreshToken = pm.collectionVariables.get('refreshToken');",
+          "const csrfToken = pm.collectionVariables.get('csrfToken');",
+          "",
+          "if (accessToken && refreshToken) {",
+          "  const cookieParts = [",
+          "    `accessToken=${accessToken}`,",
+          "    `refreshToken=${refreshToken}`",
+          "  ];",
+          "  if (csrfToken) {",
+          "    cookieParts.push(`csrfToken=${csrfToken}`);",
+          "  }",
+          "  pm.request.headers.upsert({ key: 'Cookie', value: cookieParts.join('; ') });",
+          "}",
+          "",
+          "if (csrfToken) {",
+          "  pm.request.headers.upsert({ key: 'X-CSRF-TOKEN', value: csrfToken });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "function saveCookie(name, value) {",
+                  "  if (value) {",
+                  "    pm.collectionVariables.set(name, value);",
+                  "  }",
+                  "}",
+                  "",
+                  "// Prefer Set-Cookie headers (works even when cookie jar domain differs)",
+                  "pm.response.headers.each(function (header) {",
+                  "  if (header.key.toLowerCase() !== 'set-cookie') { return; }",
+                  "  const pair = String(header.value).split(';')[0];",
+                  "  const eq = pair.indexOf('=');",
+                  "  if (eq === -1) { return; }",
+                  "  const name = pair.slice(0, eq).trim();",
+                  "  const value = pair.slice(eq + 1).trim();",
+                  "  if (['accessToken', 'refreshToken', 'csrfToken'].includes(name)) {",
+                  "    saveCookie(name, value);",
+                  "  }",
+                  "});",
+                  "",
+                  "// Fallback: Postman cookie jar",
+                  "try {",
+                  "  const jar = pm.cookies.toObject();",
+                  "  saveCookie('accessToken', jar.accessToken || pm.collectionVariables.get('accessToken'));",
+                  "  saveCookie('refreshToken', jar.refreshToken || pm.collectionVariables.get('refreshToken'));",
+                  "  saveCookie('csrfToken', jar.csrfToken || pm.collectionVariables.get('csrfToken'));",
+                  "} catch (e) {}",
+                  "",
+                  "const body = pm.response.json();",
+                  "if (body && body.id != null) {",
+                  "  pm.collectionVariables.set('loggedInUserId', String(body.id));",
+                  "}",
+                  "",
+                  "pm.test('Tokens saved to collection variables', function () {",
+                  "  pm.expect(pm.collectionVariables.get('accessToken')).to.be.ok;",
+                  "  pm.expect(pm.collectionVariables.get('refreshToken')).to.be.ok;",
+                  "  pm.expect(pm.collectionVariables.get('csrfToken')).to.be.ok;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Authenticates admin. Saves `accessToken`, `refreshToken`, `csrfToken`, and `loggedInUserId` from Set-Cookie / response body."
+          }
+        },
+        {
+          "name": "Refresh Tokens",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const refreshToken = pm.collectionVariables.get('refreshToken');",
+                  "if (refreshToken) {",
+                  "  pm.request.headers.upsert({",
+                  "    key: 'Cookie',",
+                  "    value: `refreshToken=${refreshToken}`",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Refresh status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.response.headers.each(function (header) {",
+                  "  if (header.key.toLowerCase() !== 'set-cookie') { return; }",
+                  "  const pair = String(header.value).split(';')[0];",
+                  "  const eq = pair.indexOf('=');",
+                  "  if (eq === -1) { return; }",
+                  "  const name = pair.slice(0, eq).trim();",
+                  "  const value = pair.slice(eq + 1).trim();",
+                  "  if (['accessToken', 'csrfToken'].includes(name)) {",
+                  "    pm.collectionVariables.set(name, value);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/auth/refresh",
+            "description": "Uses `refreshToken` cookie and updates `accessToken` + `csrfToken` collection variables."
+          }
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Logout succeeded', function () {",
+                  "  pm.expect([200, 204]).to.include(pm.response.code);",
+                  "});",
+                  "pm.collectionVariables.set('accessToken', '');",
+                  "pm.collectionVariables.set('refreshToken', '');",
+                  "pm.collectionVariables.set('csrfToken', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/auth/logout",
+            "description": "Logs out and clears token collection variables."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Student Form Dropdowns",
+      "description": "APIs backing Class and Section dropdowns on Add/Edit Student. Gender is a static UI list (Male / Female / Other) — use collection variable `gender`.",
+      "item": [
+        {
+          "name": "Get Classes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Classes loaded', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "const classes = json.classes || [];",
+                  "pm.test('At least one class exists', function () {",
+                  "  pm.expect(classes.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "if (classes.length > 0) {",
+                  "  const first = classes[0];",
+                  "  pm.collectionVariables.set('classId', String(first.id));",
+                  "  pm.collectionVariables.set('className', first.name);",
+                  "  console.log('Saved className=', first.name, 'classId=', first.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/classes",
+            "description": "Returns classes for the Class dropdown. Saves first item to `classId` and `className` (create/update body uses the **name**)."
+          }
+        },
+        {
+          "name": "Get Sections",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sections loaded', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "const sections = json.sections || [];",
+                  "pm.test('At least one section exists', function () {",
+                  "  pm.expect(sections.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "if (sections.length > 0) {",
+                  "  const first = sections[0];",
+                  "  pm.collectionVariables.set('sectionId', String(first.id));",
+                  "  pm.collectionVariables.set('sectionName', first.name);",
+                  "  console.log('Saved sectionName=', first.name, 'sectionId=', first.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/sections",
+            "description": "Returns sections for the Section dropdown. Saves first item to `sectionId` and `sectionName` (create/update body uses the **name**)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Students",
+      "item": [
+        {
+          "name": "Get All Students",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Students list status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "const students = json.students || [];",
+                  "const email = pm.collectionVariables.get('studentEmail');",
+                  "",
+                  "let selected = null;",
+                  "if (email) {",
+                  "  selected = students.find(function (s) { return s.email === email; }) || null;",
+                  "}",
+                  "if (!selected && students.length > 0) {",
+                  "  selected = students[0];",
+                  "}",
+                  "",
+                  "if (selected && selected.id != null) {",
+                  "  pm.collectionVariables.set('studentId', String(selected.id));",
+                  "  if (selected.email) {",
+                  "    pm.collectionVariables.set('studentEmail', selected.email);",
+                  "  }",
+                  "  console.log('Saved studentId=', selected.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/students?name=&class={{className}}&section={{sectionName}}&roll=",
+              "host": ["{{baseUrl}}"],
+              "path": ["students"],
+              "query": [
+                { "key": "name", "value": "", "description": "Filter by student name" },
+                { "key": "class", "value": "{{className}}", "description": "Filter by class name" },
+                { "key": "section", "value": "{{sectionName}}", "description": "Filter by section name" },
+                { "key": "roll", "value": "", "description": "Filter by roll number" }
+              ]
+            },
+            "description": "Lists students. Preferentially saves `studentId` matching `studentEmail`, otherwise the first row."
+          }
+        },
+        {
+          "name": "Get Student Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student detail status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const student = pm.response.json();",
+                  "if (student && student.id != null) {",
+                  "  pm.collectionVariables.set('studentId', String(student.id));",
+                  "}",
+                  "if (student && student.email) {",
+                  "  pm.collectionVariables.set('studentEmail', student.email);",
+                  "}",
+                  "if (student && student.class) {",
+                  "  pm.collectionVariables.set('className', student.class);",
+                  "}",
+                  "if (student && student.section) {",
+                  "  pm.collectionVariables.set('sectionName', student.section);",
+                  "}",
+                  "if (student && student.gender) {",
+                  "  pm.collectionVariables.set('gender', student.gender);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/students/{{studentId}}",
+            "description": "Fetches one student. Refreshes `studentId`, `studentEmail`, `className`, `sectionName`, and `gender` for update payloads."
+          }
+        },
+        {
+          "name": "Create Student",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('studentEmail', `student.${Date.now()}@example.com`);",
+                  "",
+                  "if (!pm.collectionVariables.get('className') || !pm.collectionVariables.get('sectionName')) {",
+                  "  console.warn('className/sectionName empty. Run Get Classes and Get Sections first.');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Create student status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Create returns a message', function () {",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});",
+                  "",
+                  "if (json.id != null) {",
+                  "  pm.collectionVariables.set('studentId', String(json.id));",
+                  "}",
+                  "",
+                  "console.log('Created student email=', pm.collectionVariables.get('studentEmail'));",
+                  "console.log('Run Get All Students next to capture studentId if id was not in response.');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Student\",\n  \"gender\": \"{{gender}}\",\n  \"dob\": \"2010-05-15\",\n  \"phone\": \"9876543210\",\n  \"email\": \"{{studentEmail}}\",\n  \"class\": \"{{className}}\",\n  \"section\": \"{{sectionName}}\",\n  \"roll\": \"1\",\n  \"admissionDate\": \"2024-06-01\",\n  \"fatherName\": \"Father Name\",\n  \"fatherPhone\": \"9876543211\",\n  \"motherName\": \"Mother Name\",\n  \"motherPhone\": \"9876543212\",\n  \"guardianName\": \"Guardian Name\",\n  \"guardianPhone\": \"9876543213\",\n  \"relationOfGuardian\": \"Father\",\n  \"currentAddress\": \"123 Current Street\",\n  \"permanentAddress\": \"456 Permanent Street\",\n  \"systemAccess\": true\n}"
+            },
+            "url": "{{baseUrl}}/students",
+            "description": "Creates a student. Pre-request generates a unique `studentEmail`. Body uses `className` / `sectionName` / `gender` from collection variables (same fields as the UI form)."
+          }
+        },
+        {
+          "name": "Update Student",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Update student status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Update returns a message', function () {",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Student Updated\",\n  \"gender\": \"{{gender}}\",\n  \"dob\": \"2010-05-15\",\n  \"phone\": \"9876543210\",\n  \"email\": \"{{studentEmail}}\",\n  \"class\": \"{{className}}\",\n  \"section\": \"{{sectionName}}\",\n  \"roll\": \"2\",\n  \"admissionDate\": \"2024-06-01\",\n  \"fatherName\": \"Father Name\",\n  \"fatherPhone\": \"9876543211\",\n  \"motherName\": \"Mother Name\",\n  \"motherPhone\": \"9876543212\",\n  \"guardianName\": \"Guardian Name\",\n  \"guardianPhone\": \"9876543213\",\n  \"relationOfGuardian\": \"Father\",\n  \"currentAddress\": \"123 Current Street Updated\",\n  \"permanentAddress\": \"456 Permanent Street Updated\",\n  \"systemAccess\": true\n}"
+            },
+            "url": "{{baseUrl}}/students/{{studentId}}",
+            "description": "Updates student `{{studentId}}`. Reuses dropdown values (`className`, `sectionName`, `gender`) and `studentEmail`."
+          }
+        },
+        {
+          "name": "Update Student Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status update is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Status update returns a message', function () {",
+                  "  pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": {{studentStatus}}\n}"
+            },
+            "url": "{{baseUrl}}/students/{{studentId}}/status",
+            "description": "Enables/disables student. Set collection variable `studentStatus` to `true` or `false`."
+          }
+        }
+      ]
+    }
+  ]
+}
